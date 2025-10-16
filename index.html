@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fresh Grocery Store</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #28a745;
+            --secondary-color: #218838;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .hero-section {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            padding: 80px 0;
+            text-align: center;
+        }
+
+        .product-card {
+            transition: all 0.3s ease;
+            border: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            height: 100%;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .product-emoji {
+            font-size: 4rem;
+            margin: 20px 0;
+        }
+
+        .category-btn {
+            margin: 5px;
+            border-radius: 25px;
+            padding: 8px 20px;
+            transition: all 0.3s ease;
+        }
+
+        .category-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .cart-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background-color: #dc3545;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .cart-sidebar {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100%;
+            background: white;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.2);
+            transition: right 0.3s ease;
+            z-index: 1050;
+            overflow-y: auto;
+        }
+
+        .cart-sidebar.show {
+            right: 0;
+        }
+
+        .cart-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            z-index: 1040;
+        }
+
+        .cart-overlay.show {
+            display: block;
+        }
+
+        .cart-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quantity-control button {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .footer {
+            background-color: #343a40;
+            color: white;
+            padding: 30px 0;
+            margin-top: 80px;
+        }
+
+        .search-box {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 576px) {
+            .cart-sidebar {
+                width: 100%;
+                right: -100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-shopping-cart me-2"></i>
+                <strong>Fresh Grocery</strong>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="#">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Shop</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Contact</a></li>
+                </ul>
+                <button class="btn btn-light ms-3 position-relative" onclick="toggleCart()">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span id="cartBadge" class="cart-badge d-none">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="hero-section">
+        <div class="container">
+            <h1 class="display-4 fw-bold mb-3">Fresh Groceries Delivered Daily</h1>
+            <p class="lead">Quality products at great prices</p>
+        </div>
+    </div>
+
+    <div class="container my-5">
+        <div class="search-box mb-4">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control" id="searchInput" placeholder="Search for products...">
+            </div>
+        </div>
+
+        <div class="text-center mb-4">
+            <button class="btn btn-outline-success category-btn active" onclick="filterCategory('All')">All</button>
+            <button class="btn btn-outline-success category-btn" onclick="filterCategory('Fruits')">Fruits</button>
+            <button class="btn btn-outline-success category-btn" onclick="filterCategory('Vegetables')">Vegetables</button>
+            <button class="btn btn-outline-success category-btn" onclick="filterCategory('Dairy')">Dairy</button>
+            <button class="btn btn-outline-success category-btn" onclick="filterCategory('Bakery')">Bakery</button>
+            <button class="btn btn-outline-success category-btn" onclick="filterCategory('Beverages')">Beverages</button>
+        </div>
+
+        <div class="row g-4" id="productsContainer"></div>
+    </div>
+
+    <div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+
+    <div class="cart-sidebar" id="cartSidebar">
+        <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">Shopping Cart</h4>
+            <button class="btn-close" onclick="toggleCart()"></button>
+        </div>
+        <div class="p-4" id="cartItems">
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-shopping-cart fa-3x mb-3 opacity-50"></i>
+                <p>Your cart is empty</p>
+            </div>
+        </div>
+        <div class="p-4 border-top bg-light" id="cartFooter" style="display: none;">
+            <div class="d-flex justify-content-between mb-3">
+                <h5>Total:</h5>
+                <h5 class="text-success" id="cartTotal">$0.00</h5>
+            </div>
+            <button class="btn btn-success w-100 btn-lg">Proceed to Checkout</button>
+        </div>
+    </div>
+
+    <footer class="footer text-center">
+        <div class="container">
+            <p class="mb-1">&copy; 2024 Fresh Grocery. All rights reserved.</p>
+            <p class="text-muted">Fresh products delivered to your door</p>
+        </div>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script>
+        var products = [
+            { id: 1, name: 'Fresh Apples', category: 'Fruits', price: 3.99, unit: 'per lb', emoji: '🍎' },
+            { id: 2, name: 'Bananas', category: 'Fruits', price: 2.49, unit: 'per bunch', emoji: '🍌' },
+            { id: 3, name: 'Oranges', category: 'Fruits', price: 4.99, unit: 'per bag', emoji: '🍊' },
+            { id: 4, name: 'Fresh Tomatoes', category: 'Vegetables', price: 2.99, unit: 'per lb', emoji: '🍅' },
+            { id: 5, name: 'Carrots', category: 'Vegetables', price: 1.99, unit: 'per bunch', emoji: '🥕' },
+            { id: 6, name: 'Broccoli', category: 'Vegetables', price: 2.49, unit: 'per head', emoji: '🥦' },
+            { id: 7, name: 'Whole Milk', category: 'Dairy', price: 4.29, unit: 'per gallon', emoji: '🥛' },
+            { id: 8, name: 'Cheddar Cheese', category: 'Dairy', price: 5.99, unit: 'per block', emoji: '🧀' },
+            { id: 9, name: 'Fresh Bread', category: 'Bakery', price: 3.49, unit: 'per loaf', emoji: '🍞' },
+            { id: 10, name: 'Croissants', category: 'Bakery', price: 6.99, unit: 'per pack', emoji: '🥐' },
+            { id: 11, name: 'Orange Juice', category: 'Beverages', price: 4.99, unit: 'per bottle', emoji: '🧃' },
+            { id: 12, name: 'Coffee', category: 'Beverages', price: 8.99, unit: 'per bag', emoji: '☕' }
+        ];
+
+        var cart = [];
+        var currentCategory = 'All';
+        var searchTerm = '';
+
+        function init() {
+            displayProducts();
+            
+            document.getElementById('searchInput').addEventListener('input', function(e) {
+                searchTerm = e.target.value.toLowerCase();
+                displayProducts();
+            });
+        }
+
+        function displayProducts() {
+            var container = document.getElementById('productsContainer');
+            var filtered = products.filter(function(product) {
+                var matchesCategory = currentCategory === 'All' || product.category === currentCategory;
+                var matchesSearch = product.name.toLowerCase().includes(searchTerm);
+                return matchesCategory && matchesSearch;
+            });
+
+            var html = '';
+            for (var i = 0; i < filtered.length; i++) {
+                var product = filtered[i];
+                html += '<div class="col-sm-6 col-md-4 col-lg-3">';
+                html += '<div class="card product-card">';
+                html += '<div class="card-body text-center">';
+                html += '<div class="product-emoji">' + product.emoji + '</div>';
+                html += '<h5 class="card-title">' + product.name + '</h5>';
+                html += '<p class="text-muted small">' + product.unit + '</p>';
+                html += '<div class="d-flex justify-content-between align-items-center mt-3">';
+                html += '<h4 class="text-success mb-0">$' + product.price + '</h4>';
+                html += '<button class="btn btn-success" onclick="addToCart(' + product.id + ')">';
+                html += '<i class="fas fa-plus"></i> Add';
+                html += '</button>';
+                html += '</div></div></div></div>';
+            }
+            container.innerHTML = html;
+        }
+
+        function filterCategory(category) {
+            currentCategory = category;
+            displayProducts();
+            
+            var buttons = document.querySelectorAll('.category-btn');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].classList.remove('active');
+                if (buttons[i].textContent.trim() === category) {
+                    buttons[i].classList.add('active');
+                }
+            }
+        }
+
+        function addToCart(productId) {
+            var product = products.find(function(p) {
+                return p.id === productId;
+            });
+            var existingItem = cart.find(function(item) {
+                return item.id === productId;
+            });
+
+            if (existingItem) {
+                existingItem.quantity++;
+            } else {
+                var newItem = {
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    emoji: product.emoji,
+                    quantity: 1
+                };
+                cart.push(newItem);
+            }
+
+            updateCart();
+        }
+
+        function updateCart() {
+            var cartItemsContainer = document.getElementById('cartItems');
+            var cartFooter = document.getElementById('cartFooter');
+            var cartBadge = document.getElementById('cartBadge');
+            
+            var totalItems = 0;
+            var totalPrice = 0;
+            for (var i = 0; i < cart.length; i++) {
+                totalItems += cart[i].quantity;
+                totalPrice += cart[i].price * cart[i].quantity;
+            }
+
+            if (totalItems > 0) {
+                cartBadge.textContent = totalItems;
+                cartBadge.classList.remove('d-none');
+            } else {
+                cartBadge.classList.add('d-none');
+            }
+
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = '<div class="text-center text-muted py-5"><i class="fas fa-shopping-cart fa-3x mb-3 opacity-50"></i><p>Your cart is empty</p></div>';
+                cartFooter.style.display = 'none';
+            } else {
+                var html = '';
+                for (var i = 0; i < cart.length; i++) {
+                    var item = cart[i];
+                    html += '<div class="cart-item">';
+                    html += '<div class="d-flex align-items-center gap-3">';
+                    html += '<div style="font-size: 2rem;">' + item.emoji + '</div>';
+                    html += '<div class="flex-grow-1">';
+                    html += '<h6 class="mb-1">' + item.name + '</h6>';
+                    html += '<p class="text-success mb-0 fw-bold">$' + item.price + '</p>';
+                    html += '</div>';
+                    html += '<div class="quantity-control">';
+                    html += '<button class="btn btn-sm btn-secondary" onclick="updateQuantity(' + item.id + ', -1)"><i class="fas fa-minus"></i></button>';
+                    html += '<span class="fw-bold">' + item.quantity + '</span>';
+                    html += '<button class="btn btn-sm btn-secondary" onclick="updateQuantity(' + item.id + ', 1)"><i class="fas fa-plus"></i></button>';
+                    html += '<button class="btn btn-sm btn-danger" onclick="removeFromCart(' + item.id + ')"><i class="fas fa-trash"></i></button>';
+                    html += '</div></div></div>';
+                }
+                cartItemsContainer.innerHTML = html;
+                
+                document.getElementById('cartTotal').textContent = '$' + totalPrice.toFixed(2);
+                cartFooter.style.display = 'block';
+            }
+        }
+
+        function updateQuantity(productId, delta) {
+            var item = cart.find(function(i) {
+                return i.id === productId;
+            });
+            if (item) {
+                item.quantity += delta;
+                if (item.quantity <= 0) {
+                    removeFromCart(productId);
+                } else {
+                    updateCart();
+                }
+            }
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(function(item) {
+                return item.id !== productId;
+            });
+            updateCart();
+        }
+
+        function toggleCart() {
+            var sidebar = document.getElementById('cartSidebar');
+            var overlay = document.getElementById('cartOverlay');
+            
+            sidebar.classList.toggle('show');
+            overlay.classList.toggle('show');
+        }
+
+        init();
+    </script>
+</body>
+</html>
